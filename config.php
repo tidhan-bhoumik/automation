@@ -15,11 +15,11 @@ define('DB_NAME','u528845774_good');
 define('SMTP_HOST','smtp.hostinger.com');
 define('SMTP_PORT',465);                      // 465 with 'ssl'  |  587 with 'tls'
 define('SMTP_SECURE','ssl');                  // 'ssl' or 'tls'
-define('SMTP_USER','no-reply@yourdomain.com');   // full mailbox address
-define('SMTP_PASS','your_mailbox_password');
-define('MAIL_FROM','no-reply@yourdomain.com');   // address the receiver sees (same mailbox)
+define('SMTP_USER','no-reply@tidhansolutations.com');   // full mailbox address
+define('SMTP_PASS','Shyam@2026##');
+define('MAIL_FROM','no-reply@tidhansolutations.com');   // address the receiver sees (same mailbox)
 define('MAIL_FROM_NAME','Tidhan Software Solutions');
-define('MAIL_REPLY_TO','');                   // optional: where replies should go, for example support@yourdomain.com
+define('MAIL_REPLY_TO','support@tidhansolutations.com');                   // optional: where replies should go, for example support@yourdomain.com
 define('MAIL_NOREPLY',true);                  // adds a "please do not reply" line to every mail
 define('SMTP_VERIFY_SSL',true);               // certificate check (skipped automatically on localhost)
 //
