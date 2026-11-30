@@ -5,9 +5,9 @@
 
 // ---- Database (Hostinger: hPanel > Databases > MySQL Databases) ----
 define('DB_HOST','localhost');
-define('DB_USER','root');
-define('DB_PASS','');
-define('DB_NAME','automation');
+define('DB_USER','u528845774_good');
+define('DB_PASS','Shyam@2026#');
+define('DB_NAME','u528845774_good');
 
 // ---- Email (SMTP) ----
 // RECOMMENDED for a "no-reply" sender: in Hostinger hPanel > Emails, create a mailbox such as
