@@ -15,7 +15,9 @@ $M=['branches'=>['Branches',['name'=>['Branch name','text'],'code'=>['Code','tex
   flash('Saved.');go($p);
  }
  $ed=isset($_GET['edit'])?one("SELECT * FROM $p WHERE id=?",[(int)$_GET['edit']]):null;
- echo '<div class="box"><h3>'.($ed?'Edit':'Add').' '.h($one).'</h3><form method="post" class="grid">'.csrf().'<input type="hidden" name="id" value="'.(int)($ed['id']??0).'">';
+ if($p==='employees')echo '<div class="msg">Tip: pick the <b>Branch</b> and set <b>Designation</b> to Branch Incharge (or Head, Manager). When a sheet has a branch name, branch code or incharge name but no email, the email is taken from here automatically.</div>';
+if($p==='branches')echo '<div class="msg">Tip: the <b>Code</b> (for example RPR, BSP) is matched with the branch code column in your sheet. Owner email is used when no employee is marked as the branch incharge.</div>';
+echo '<div class="box"><h3>'.($ed?'Edit':'Add').' '.h($one).'</h3><form method="post" class="grid">'.csrf().'<input type="hidden" name="id" value="'.(int)($ed['id']??0).'">';
  foreach($F as $k=>[$l,$ty]){echo '<label>'.h($l);
   if($ty==='branch'){echo '<select name="'.$k.'"><option value="">None</option>';foreach($branches as $b)echo '<option value="'.$b['id'].'"'.(($ed[$k]??'')==$b['id']?' selected':'').'>'.h($b['name']).'</option>';echo '</select>';}
   else echo '<input type="'.$ty.'" name="'.$k.'" value="'.h($ed[$k]??'').'">';echo '</label>';}

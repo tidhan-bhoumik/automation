@@ -5,9 +5,9 @@
 
 // ---- Database (Hostinger: hPanel > Databases > MySQL Databases) ----
 define('DB_HOST','localhost');
-define('DB_USER','u528845774_good');
-define('DB_PASS','Shyam@2026#');
-define('DB_NAME','u528845774_good');
+define('DB_USER','your_db_user');
+define('DB_PASS','your_db_password');
+define('DB_NAME','your_db_name');
 
 // ---- Email (SMTP) ----
 // RECOMMENDED for a "no-reply" sender: in Hostinger hPanel > Emails, create a mailbox such as
@@ -15,12 +15,14 @@ define('DB_NAME','u528845774_good');
 define('SMTP_HOST','smtp.hostinger.com');
 define('SMTP_PORT',465);                      // 465 with 'ssl'  |  587 with 'tls'
 define('SMTP_SECURE','ssl');                  // 'ssl' or 'tls'
-define('SMTP_USER','test@tidhansolutations.com');   // full mailbox address
-define('SMTP_PASS','Shyam@2026##');
-define('MAIL_FROM','test@tidhansolutations.com');   // address the receiver sees (same mailbox)
+define('SMTP_USER','no-reply@yourdomain.com');   // full mailbox address
+define('SMTP_PASS','your_mailbox_password');
+define('MAIL_FROM','no-reply@yourdomain.com');   // address the receiver sees (same mailbox)
 define('MAIL_FROM_NAME','Tidhan Software Solutions');
-define('MAIL_REPLY_TO','support@tidhansolutations.com');                   // optional: where replies should go, for example support@yourdomain.com
+define('MAIL_REPLY_TO','');                   // optional: where replies should go, for example support@yourdomain.com
 define('MAIL_NOREPLY',true);                  // adds a "please do not reply" line to every mail
+define('MAIL_DEFAULT_CC','');                 // optional: pre-fill the CC box, for example manager@yourdomain.com
+define('MAIL_DEFAULT_BCC','');                // optional: pre-fill the BCC box
 define('SMTP_VERIFY_SSL',true);               // certificate check (skipped automatically on localhost)
 //
 // Using Gmail instead? Use: smtp.gmail.com, 465, 'ssl', your Gmail address, a 16-letter App Password.

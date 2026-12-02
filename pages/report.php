@@ -36,16 +36,19 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  }
  if(!$sel){flash('Tick at least one row in the list.',true);go($q);}
  if(!$toG&&!$extra){flash('Choose who should receive it: tick "Send each one their own rows", pick people, or type an email address.',true);go($q);}
+ $cc=preg_split('/[,;\s]+/',$_POST['cc']??'',-1,PREG_SPLIT_NO_EMPTY);$bcc=preg_split('/[,;\s]+/',$_POST['bcc']??'',-1,PREG_SPLIT_NO_EMPTY);
+ $badc=array_filter(array_merge($cc,$bcc),fn($x)=>!filter_var($x,FILTER_VALIDATE_EMAIL));
+ if($badc){flash('Invalid CC / BCC address: '.implode(', ',$badc),true);go($q);}
  $msgIn=trim($_POST['note']??'');$auto=($msgIn===''||$msgIn===trim($_POST['auto_msg']??''));
  $subj=trim($_POST['subject']??'')?:auto_subject($type,$C);
  $sent=0;$skip=[];$fail=[];$okto=[];
  if($toG)foreach($sel as $k){$g=$R['groups'][$k];
   if(!$g['email']){$skip[]=$g['name'];continue;}
   [$sj,$bd]=email_group($type,$R,$C,$H,$g,$auto?msg_tpl($type,$C,$g):$msgIn,$subj);
-  $r=send_mail($g['email'],$sj,$bd);if($r===true){$sent++;$okto[]=$g['name'].' ('.$g['email'].')';}else $fail[]=$g['name'].': '.$r;}
+  $r=send_mail($g['email'],$sj,$bd,$cc,$bcc);if($r===true){$sent++;$okto[]=$g['name'].' ('.$g['email'].')';}else $fail[]=$g['name'].': '.$r;}
  if($extra){
   [$sj,$bd]=email_combined($type,$R,$C,$H,array_map(fn($k)=>$R['groups'][$k],$sel),$auto?comb_tpl($type,$C):$msgIn,$subj);
-  $r=send_mail($extra,$sj,$bd);if($r===true){$sent++;$okto[]='combined copy ('.count($extra).' people)';}else $fail[]='Combined copy: '.$r;}
+  $r=send_mail($extra,$sj,$bd,$cc,$bcc);if($r===true){$sent++;$okto[]='combined copy ('.count($extra).' people)';}else $fail[]='Combined copy: '.$r;}
  $m=$sent?($sent===1&&$okto?'Mail sent to '.$okto[0].'.':"$sent mail(s) sent: ".implode(', ',$okto).'.'):'No mail was sent.';
  if($skip)$m.=' No email address for: '.implode(', ',$skip).'. Type it in the Email column and try again.';
  if($fail)$m.=' Failed: '.implode(' | ',$fail);
@@ -69,6 +72,7 @@ $sv=[];if($C['s']!==''){foreach($data as $r){$v=strtolower(trim($r[$C['s']]??'')
  <div class="grid">
   <?php if(count($meta)>1){echo '<label>Sheet<select name="sheet">';foreach($meta as $i=>$mm)echo '<option value="'.$i.'"'.($i==$sh?' selected':'').'>'.h($mm['name']).'</option>';echo '</select></label>';}
   if($T['who']!=='')echo '<label>Which column has the '.h(strtolower($T['who'])).' name?<select name="g">'.opts($H,$C['g'],'None').'</select></label>';?>
+  <?php if(in_array($T['who'],['Branch','Group by column'],true))echo '<label>Branch code column (optional)<select name="c">'.opts($H,$C['c'],'Not in sheet').'</select></label><label>Incharge / person name column (optional)<select name="n">'.opts($H,$C['n'],'Not in sheet').'</select></label>';?>
   <label>Email column in the sheet (if any)<select name="e"><?=opts($H,$C['e'],'No email column')?></select></label>
   <?php if(in_array('status',$f)||!empty($T['summary'])){?>
    <label>Status column<select name="s"><?=opts($H,$C['s'],'None')?></select></label>
@@ -92,6 +96,7 @@ $sv=[];if($C['s']!==''){foreach($data as $r){$v=strtolower(trim($r[$C['s']]??'')
    <label>Birthdays<select name="dobp"><?php foreach(['today'=>'Today','week'=>'Next 7 days','month'=>'This month','nextmonth'=>'Next month','all'=>'All'] as $k=>$l)echo '<option value="'.$k.'"'.($C['dobp']===$k?' selected':'').'>'.$l.'</option>';?></select></label>
   <?php }?>
  </div>
+ <?php if(in_array($T['who'],['Branch','Group by column'],true))echo '<p class="mu sm">No email in the sheet? It is found automatically from Employee Master and Branch Master using the branch name, branch code or incharge name.</p>';?>
  <details class="dd"><summary>More filters</summary>
   <div class="grid"><label>Column<select name="fc"><?=opts($H,$C['fc'],'No extra filter')?></select></label><label>Contains text<input name="fv" value="<?=h($C['fv'])?>"></label></div>
  </details>
@@ -122,6 +127,12 @@ $sv=[];if($C['s']!==''){foreach($data as $r){$v=strtolower(trim($r[$C['s']]??'')
   foreach($emps as $e)if($e['email'])echo '<label class="ck"><input type="checkbox" name="emp[]" value="'.$e['id'].'"> '.h($e['name']).' <span class="mu">'.h($e['email']).'</span></label>';?>
   <label>Other email addresses (separate with commas)<input name="extra" placeholder="name@example.com, other@example.com"></label>
  </details>
+ <div class="grid">
+  <label>CC (optional, separate with commas)<input name="cc" list="emlist" value="<?=h(mc('MAIL_DEFAULT_CC',''))?>" placeholder="manager@example.com"></label>
+  <label>BCC (optional, hidden from the others)<input name="bcc" list="emlist" value="<?=h(mc('MAIL_DEFAULT_BCC',''))?>" placeholder="owner@example.com"></label>
+ </div>
+ <datalist id="emlist"><?php foreach($emps as $e)if($e['email'])echo '<option value="'.h($e['email']).'">'.h($e['name']).'</option>';?></datalist>
+ <p class="mu sm">CC and BCC are added to every mail sent from this page.</p>
  <div class="grid">
   <label>Subject<input name="subject" value="<?=h($autoSubj)?>"></label>
   <label>Message (it changes with the filter, and you can edit it. Words like {name} and {total} are filled in for each row automatically)<textarea name="note" rows="3"><?=h($autoMsg)?></textarea></label>

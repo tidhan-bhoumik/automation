@@ -30,13 +30,20 @@ function pickx($h,$re,$not='',$skip=[]){foreach($h as $i=>$t){$t=strtolower(trim
 function auto_cfg($H,$t){
  $T=doc_type($t);
  $nm='/incharge|in-charge|manager|owner|e-?mail|mail|person|item|product|desc|\bno\b|number|code|date/';
- return ['g'=>$T['g']?pickx($H,$T['g'],$nm):'','e'=>pickx($H,'/e-?mail|mail\s*id/'),'s'=>pickx($H,'/status|deliver/','/e-?mail|mail/'),
+ $nameCol=pickx($H,'/branch|destination|dest\b|station|hub|office|city|location/','/incharge|in-charge|manager|owner|e-?mail|mail|person|code|\bcd\b|\bno\b|number/');
+ $codeCol=pickx($H,'/\bcode\b|\bcd\b/','/pin|zip|hsn|item|product|party|cust|ledger|account|e-?mail|mail/');
+ $perCol=pickx($H,'/incharge|in-charge|manager|owner|responsible|contact\s*person|head|person/','/e-?mail|mail/');
+ $g=$T['g']?pickx($H,$T['g'],$nm):'';
+ if($T['who']==='Branch')$g=$nameCol!==''?$nameCol:($codeCol!==''?$codeCol:$perCol);
+ $useIds=in_array($T['who'],['Branch','Group by column'],true);
+ return ['g'=>$g,'c'=>($useIds&&$codeCol!==''&&$codeCol!==$g)?$codeCol:'','n'=>($useIds&&$perCol!==''&&$perCol!==$g)?$perCol:'',
+  'e'=>pickx($H,'/e-?mail|mail\s*id/'),'s'=>pickx($H,'/status|deliver/','/e-?mail|mail/'),
   'a'=>pickx($H,$T['a']??'/amount|total|net|value|outstanding|balance|due/','/date|\bno\b|number|rate|qty|quantity|days|code/'),
   'd'=>pickx($H,'/date|\bdt\b/','/birth|dob|due/'),'b'=>pickx($H,'/dob|birth|b.?day/')];
 }
 function cfg_get($H,$t,$q){
  $T=doc_type($t);$a=auto_cfg($H,$t);$c=[];
- foreach(['g','e','s','a','d','b'] as $k){$v=$q[$k]??null;$c[$k]=$v===null?$a[$k]:($v===''?'':(int)$v);if($c[$k]!==''&&!isset($H[$c[$k]]))$c[$k]='';}
+ foreach(['g','c','n','e','s','a','d','b'] as $k){$v=$q[$k]??null;$c[$k]=$v===null?$a[$k]:($v===''?'':(int)$v);if($c[$k]!==''&&!isset($H[$c[$k]]))$c[$k]='';}
  $c['show']=$q['show']??($T['show']??'all');$c['minamt']=trim($q['minamt']??'');$c['dfrom']=trim($q['dfrom']??'');$c['dto']=trim($q['dto']??'');
  $c['dobp']=$q['dobp']??($T['dobp']??'all');$c['fc']=($q['fc']??'')===''?'':(int)($q['fc']);$c['fv']=trim($q['fv']??'');
  if($c['fc']!==''&&!isset($H[$c['fc']]))$c['fc']='';

@@ -1,0 +1,4 @@
+# Never upload your real settings (database and mailbox passwords)
+config.php
+Thumbs.db
+.DS_Store

@@ -1,6 +1,6 @@
 <?php
 // Setup check: shows a readable message if the folder was not extracted completely.
-$need=['config.php','includes/bootstrap.php','includes/db.php','includes/schema.php','includes/mailer.php','includes/reader.php','includes/doctypes.php','includes/reports.php','includes/messages.php','includes/tasks.php','includes/web.php','includes/layout.php','pages/login.php','pages/dashboard.php','pages/upload.php','pages/report.php','pages/masters.php','pages/tasks.php','pages/log.php','assets/style.css','lib/SimpleXLSX.php','lib/SimpleXLS.php'];
+$need=['config.php','includes/bootstrap.php','includes/db.php','includes/schema.php','includes/mailer.php','includes/reader.php','includes/doctypes.php','includes/directory.php','includes/reports.php','includes/messages.php','includes/tasks.php','includes/web.php','includes/layout.php','pages/login.php','pages/dashboard.php','pages/upload.php','pages/report.php','pages/masters.php','pages/tasks.php','pages/log.php','assets/style.css','lib/SimpleXLSX.php','lib/SimpleXLS.php'];
 $miss=array_values(array_filter($need,function($f){return !is_file(__DIR__.'/'.$f);}));
 if($miss){
  http_response_code(500);

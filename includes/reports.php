@@ -16,24 +16,20 @@ function dob_match($d,$p){if($d==='')return false;$t=strtotime($d);$md=date('m-d
  if($p==='month')return date('m',$t)===date('m');
  if($p==='nextmonth')return date('m',$t)===date('m',strtotime('first day of next month'));
  return true;}
-// Known emails: saved by the user (wins), then Branch Master, then Employee Master.
-function dir_map(){$m=[];
- foreach(rows("SELECT name,email FROM contacts WHERE email<>''") as $c)$m[strtolower(trim($c['name']))]=['email'=>$c['email'],'person'=>$c['name'],'src'=>'Saved'];
- foreach(rows("SELECT name,code,owner_name,owner_email FROM branches WHERE owner_email<>''") as $b)foreach([$b['name'],$b['code']] as $n){$k=strtolower(trim((string)$n));if($k!==''&&!isset($m[$k]))$m[$k]=['email'=>$b['owner_email'],'person'=>$b['owner_name'],'src'=>'Branch Master'];}
- foreach(rows("SELECT name,email FROM employees WHERE email<>''") as $e){$k=strtolower(trim($e['name']));if(!isset($m[$k]))$m[$k]=['email'=>$e['email'],'person'=>$e['name'],'src'=>'Employee Master'];}
- return $m;}
 function build_report($rows,$H,$C,$t){
  $T=doc_type($t);$f=$T['f'];$sum=!empty($T['summary']);
  $R=['label'=>$T['name'],'cols'=>[],'groups'=>[],'err'=>'','single'=>$C['g']==='','amt'=>false];
  if($sum&&$C['s']===''){$R['err']='This report needs a status column. Choose it under "Status column" and press Apply.';return $R;}
- $g_=$C['g'];$e_=$C['e'];$s_=$C['s'];$a_=$C['a'];$dir=dir_map();
+ $g_=$C['g'];$e_=$C['e'];$s_=$C['s'];$a_=$C['a'];$c_=$C['c'];$n_=$C['n'];
  $show=[];foreach($H as $i=>$x)if($i!==$e_)$show[]=$i;
  $amt=(in_array('amount',$f)&&$a_!=='')?array_search($a_,$show,true):false;$R['amt']=$amt;
  $G=[];
  foreach($rows as $r){
   $nm=$g_!==''?trim($r[$g_]??''):'All rows';$k=strtolower($nm);
-  if(!isset($G[$k]))$G[$k]=['name'=>$nm!==''?$nm:'(blank)','rows'=>[],'email'=>'','person'=>'','src'=>'','total'=>0,'deliv'=>0,'undel'=>0,'n'=>0,'id'=>''];
+  if(!isset($G[$k]))$G[$k]=['name'=>$nm!==''?$nm:'(blank)','rows'=>[],'email'=>'','person'=>'','src'=>'','total'=>0,'deliv'=>0,'undel'=>0,'n'=>0,'id'=>'','ids'=>['name'=>'','code'=>'','person'=>'']];
   $g=&$G[$k];$g['n']++;
+  if($g['ids']['code']===''&&$c_!=='')$g['ids']['code']=trim($r[$c_]??'');
+  if($g['ids']['person']===''&&$n_!=='')$g['ids']['person']=trim($r[$n_]??'');
   if($s_!==''){if(norm_status($r[$s_]??'')==='delivered')$g['deliv']++;else $g['undel']++;}
   if($e_!==''&&!$g['email']&&filter_var(trim($r[$e_]??''),FILTER_VALIDATE_EMAIL)){$g['email']=trim($r[$e_]);$g['src']='Sheet';}
   $keep=true;
@@ -47,10 +43,13 @@ function build_report($rows,$H,$C,$t){
   unset($g);
  }
  ksort($G);
- foreach($G as $k=>&$g){$d=$dir[$k]??null;
-  if($d&&$d['src']==='Saved'){$g['email']=$d['email'];$g['src']='Saved';}
-  elseif(!$g['email']&&$d){$g['email']=$d['email'];$g['src']=$d['src'];}
-  $g['person']=$d['person']??'';$g['id']=substr(md5($k),0,12);
+ $useDir=in_array($T['who'],['Branch','Employee','Group by column'],true)&&!$R['single'];
+ $gh=$g_!==''?strtolower($H[$g_]??''):'';$gPerson=$gh!==''&&((preg_match('/incharge|in-charge|manager|owner|responsible|person|head|employee|staff/',$gh)&&!preg_match('/office|destination|station|city|location/',$gh))||(preg_match('/\bname\b/',$gh)&&!preg_match('/branch|party|customer|client|destination|station|city|location/',$gh)));
+ foreach($G as $k=>&$g){$d=$saved[$k]??null;$g['id']=substr(md5($k),0,12);
+  if($d){$g['email']=$d['email'];$g['src']='Saved';$g['person']=$d['name'];}
+  elseif($g['email']){$g['person']=$g['ids']['person'];}
+  elseif($useDir){$ids=$g['ids'];$ids['name']=$g['name']==='(blank)'?'':$g['name'];if($ids['person']===''&&($T['who']==='Employee'||$gPerson))$ids['person']=$ids['name'];
+   $x=resolve_contact($ids);if($x){$g['email']=$x['email'];$g['person']=$x['person'];$g['src']=$x['src'];}else $g['person']=$g['ids']['person'];}
  }unset($g);
  if($sum){$R['cols']=[$T['who'],'Total','Delivered','Undelivered','Delivery %'];
   foreach($G as $k=>&$g)$g['rows']=[[$g['name'],$g['n'],$g['deliv'],$g['undel'],$g['n']?round($g['deliv']*100/$g['n'],1).'%':'0%']];unset($g);
