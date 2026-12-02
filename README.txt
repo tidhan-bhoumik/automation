@@ -51,6 +51,11 @@ HOW EMAILS ARE FOUND (no email column needed in the sheet)
   If none, the Branch Master owner email is used, then any employee of that branch.
   If two employees match one name (two Sandeeps) the row is left empty so you can type the right email.
 
+PARTY / CLIENT SHEETS (outstanding, bill, delivery): emails come from Parties and Contacts.
+  Matched by party code first, then party name. Extra words (M/S, Pvt, Ltd, and, &) and small spelling
+  differences are ignored. Several emails for one party are allowed (separate with commas).
+  Missing ones: type the email on the send screen and press Save emails. It is saved for next time.
+
 CC / BCC: boxes on the send screen. Defaults can be set with MAIL_DEFAULT_CC / MAIL_DEFAULT_BCC in config.php.
 
 GITHUB: config.php holds passwords. Keep it in .gitignore. If it was pushed earlier run:

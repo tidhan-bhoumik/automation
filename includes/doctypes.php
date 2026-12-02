@@ -36,7 +36,8 @@ function auto_cfg($H,$t){
  $g=$T['g']?pickx($H,$T['g'],$nm):'';
  if($T['who']==='Branch')$g=$nameCol!==''?$nameCol:($codeCol!==''?$codeCol:$perCol);
  $useIds=in_array($T['who'],['Branch','Group by column'],true);
- return ['g'=>$g,'c'=>($useIds&&$codeCol!==''&&$codeCol!==$g)?$codeCol:'','n'=>($useIds&&$perCol!==''&&$perCol!==$g)?$perCol:'',
+ $partyCode=($T['who']==='Party')?pickx($H,'/\bcode\b|\bcd\b|a\/c\s*no|account\s*no|ledger\s*no/','/pin|zip|hsn|item|product|e-?mail|mail|bill|invoice|voucher/'):'';
+ return ['g'=>$g,'c'=>($useIds&&$codeCol!==''&&$codeCol!==$g)?$codeCol:(($partyCode!==''&&$partyCode!==$g)?$partyCode:''),'n'=>($useIds&&$perCol!==''&&$perCol!==$g)?$perCol:'',
   'e'=>pickx($H,'/e-?mail|mail\s*id/'),'s'=>pickx($H,'/status|deliver/','/e-?mail|mail/'),
   'a'=>pickx($H,$T['a']??'/amount|total|net|value|outstanding|balance|due/','/date|\bno\b|number|rate|qty|quantity|days|code/'),
   'd'=>pickx($H,'/date|\bdt\b/','/birth|dob|due/'),'b'=>pickx($H,'/dob|birth|b.?day/')];

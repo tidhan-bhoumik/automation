@@ -16,10 +16,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  if($R['err']){flash($R['err'],true);go($q);}
  $em=(array)($_POST['em']??[]);$bad=[];$saved=0;
  foreach($R['groups'] as $k=>$g){$v=trim($em[$g['id']]??'');if($v===''||$R['single'])continue;
-  if(!filter_var($v,FILTER_VALIDATE_EMAIL)){$bad[]=$g['name'].': '.$v;continue;}
+  if(!emails_ok($v)){$bad[]=$g['name'].': '.$v;continue;}
+  $v=implode(', ',email_list($v));
   if(strtolower($v)!==strtolower($g['email'])&&$g['name']!=='(blank)'){
    $x=one("SELECT id FROM contacts WHERE LOWER(name)=?",[$k]);
-   if($x)ex("UPDATE contacts SET email=? WHERE id=?",[$v,$x['id']]);else ex("INSERT INTO contacts(name,email) VALUES(?,?)",[$g['name'],$v]);
+   if($x)ex("UPDATE contacts SET email=? WHERE id=?",[$v,$x['id']]);else ex("INSERT INTO contacts(name,code,email) VALUES(?,?,?)",[$g['name'],$g['ids']['code'],$v]);
    $saved++;}
   $R['groups'][$k]['email']=$v;}
  if($bad){flash('These email addresses are not valid: '.implode(', ',$bad),true);go($q);}
@@ -45,7 +46,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  if($toG)foreach($sel as $k){$g=$R['groups'][$k];
   if(!$g['email']){$skip[]=$g['name'];continue;}
   [$sj,$bd]=email_group($type,$R,$C,$H,$g,$auto?msg_tpl($type,$C,$g):$msgIn,$subj);
-  $r=send_mail($g['email'],$sj,$bd,$cc,$bcc);if($r===true){$sent++;$okto[]=$g['name'].' ('.$g['email'].')';}else $fail[]=$g['name'].': '.$r;}
+  $r=send_mail(email_list($g['email']),$sj,$bd,$cc,$bcc);if($r===true){$sent++;$okto[]=$g['name'].' ('.$g['email'].')';}else $fail[]=$g['name'].': '.$r;}
  if($extra){
   [$sj,$bd]=email_combined($type,$R,$C,$H,array_map(fn($k)=>$R['groups'][$k],$sel),$auto?comb_tpl($type,$C):$msgIn,$subj);
   $r=send_mail($extra,$sj,$bd,$cc,$bcc);if($r===true){$sent++;$okto[]='combined copy ('.count($extra).' people)';}else $fail[]='Combined copy: '.$r;}
@@ -72,7 +73,8 @@ $sv=[];if($C['s']!==''){foreach($data as $r){$v=strtolower(trim($r[$C['s']]??'')
  <div class="grid">
   <?php if(count($meta)>1){echo '<label>Sheet<select name="sheet">';foreach($meta as $i=>$mm)echo '<option value="'.$i.'"'.($i==$sh?' selected':'').'>'.h($mm['name']).'</option>';echo '</select></label>';}
   if($T['who']!=='')echo '<label>Which column has the '.h(strtolower($T['who'])).' name?<select name="g">'.opts($H,$C['g'],'None').'</select></label>';?>
-  <?php if(in_array($T['who'],['Branch','Group by column'],true))echo '<label>Branch code column (optional)<select name="c">'.opts($H,$C['c'],'Not in sheet').'</select></label><label>Incharge / person name column (optional)<select name="n">'.opts($H,$C['n'],'Not in sheet').'</select></label>';?>
+  <?php if($T['who']==='Party')echo '<label>Party code column (optional)<select name="c">'.opts($H,$C['c'],'Not in sheet').'</select></label>';
+  if(in_array($T['who'],['Branch','Group by column'],true))echo '<label>Branch code column (optional)<select name="c">'.opts($H,$C['c'],'Not in sheet').'</select></label><label>Incharge / person name column (optional)<select name="n">'.opts($H,$C['n'],'Not in sheet').'</select></label>';?>
   <label>Email column in the sheet (if any)<select name="e"><?=opts($H,$C['e'],'No email column')?></select></label>
   <?php if(in_array('status',$f)||!empty($T['summary'])){?>
    <label>Status column<select name="s"><?=opts($H,$C['s'],'None')?></select></label>
@@ -97,6 +99,7 @@ $sv=[];if($C['s']!==''){foreach($data as $r){$v=strtolower(trim($r[$C['s']]??'')
   <?php }?>
  </div>
  <?php if(in_array($T['who'],['Branch','Group by column'],true))echo '<p class="mu sm">No email in the sheet? It is found automatically from Employee Master and Branch Master using the branch name, branch code or incharge name.</p>';?>
+ <?php if($T['who']==='Party')echo '<p class="mu sm">Party emails are filled in from Parties and Contacts (matched by party name or party code), or from the sheet if it has an email column. Missing ones can be typed below and saved.</p>';?>
  <details class="dd"><summary>More filters</summary>
   <div class="grid"><label>Column<select name="fc"><?=opts($H,$C['fc'],'No extra filter')?></select></label><label>Contains text<input name="fv" value="<?=h($C['fv'])?>"></label></div>
  </details>
@@ -118,7 +121,7 @@ $sv=[];if($C['s']!==''){foreach($data as $r){$v=strtolower(trim($r[$C['s']]??'')
   <tr><th><input type="checkbox" checked onclick="document.querySelectorAll('.cb').forEach(c=>c.checked=this.checked)"></th><th><?=h($T['who']?:'Report')?></th><th>Rows</th><?php if(!$R['single'])echo '<th>Email</th><th>Last sent</th>';?><th></th></tr>
   <?php foreach($R['groups'] as $k=>$g){$ls=$g['email']?($last[strtolower($g['email'])]??''):'';
    echo '<tr><td><input class="cb" type="checkbox" name="sel[]" value="'.$g['id'].'" checked></td><td>'.h($g['name']).'</td><td>'.count($g['rows']).'</td>';
-   if(!$R['single'])echo '<td><input type="email" class="em'.($g['email']?'':' miss').'" name="em['.$g['id'].']" value="'.h($g['email']).'" placeholder="Add email">'.($g['src']?' <span class="mu sm">'.h($g['src']).'</span>':'').'</td><td class="sm mu">'.($ls?h(date('d M, H:i',strtotime($ls))):'Not sent').'</td>';
+   if(!$R['single'])echo '<td><input type="email" multiple class="em'.($g['email']?'':' miss').'" name="em['.$g['id'].']" value="'.h($g['email']).'" placeholder="Add email">'.($g['src']?' <span class="mu sm">'.h($g['src']).'</span>':'').'</td><td class="sm mu">'.($ls?h(date('d M, H:i',strtotime($ls))):'Not sent').'</td>';
    echo '<td class="act"><button type="button" class="btn g sm" onclick="pv(this)">Preview</button>'.($R['single']?'':' <button class="btn sm" name="one" value="'.$g['id'].'">Send mail</button>').'</td></tr><tr class="pv" hidden><td colspan="6"><div class="tw">'.tbl_html($R['cols'],$g['rows'],60,tot_row($R,$g)).'</div></td></tr>';}?>
  </table></div>
  <?php if(!$R['single']){?><label class="ck"><input type="checkbox" name="to_group" value="1" checked> When I press "Send to all ticked", send each <?=h(strtolower($T['who']))?> its own rows on the email above</label><?php }?>

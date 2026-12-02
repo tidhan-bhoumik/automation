@@ -31,7 +31,7 @@ function build_report($rows,$H,$C,$t){
   if($g['ids']['code']===''&&$c_!=='')$g['ids']['code']=trim($r[$c_]??'');
   if($g['ids']['person']===''&&$n_!=='')$g['ids']['person']=trim($r[$n_]??'');
   if($s_!==''){if(norm_status($r[$s_]??'')==='delivered')$g['deliv']++;else $g['undel']++;}
-  if($e_!==''&&!$g['email']&&filter_var(trim($r[$e_]??''),FILTER_VALIDATE_EMAIL)){$g['email']=trim($r[$e_]);$g['src']='Sheet';}
+  if($e_!==''&&!$g['email']&&($el=email_list($r[$e_]??''))){$g['email']=implode(', ',$el);$g['src']='Sheet';}
   $keep=true;
   if(in_array('status',$f)&&$s_!==''&&$C['show']!=='all'){$ns=norm_status($r[$s_]??'');$sv=$C['show'];
    $keep=$sv==='undelivered'?$ns==='undelivered':($sv==='delivered'?$ns==='delivered':strtolower(trim($r[$s_]??''))===substr($sv,7));}
@@ -45,11 +45,13 @@ function build_report($rows,$H,$C,$t){
  ksort($G);
  $useDir=in_array($T['who'],['Branch','Employee','Group by column'],true)&&!$R['single'];
  $gh=$g_!==''?strtolower($H[$g_]??''):'';$gPerson=$gh!==''&&((preg_match('/incharge|in-charge|manager|owner|responsible|person|head|employee|staff/',$gh)&&!preg_match('/office|destination|station|city|location/',$gh))||(preg_match('/\bname\b/',$gh)&&!preg_match('/branch|party|customer|client|destination|station|city|location/',$gh)));
- foreach($G as $k=>&$g){$d=$saved[$k]??null;$g['id']=substr(md5($k),0,12);
-  if($d){$g['email']=$d['email'];$g['src']='Saved';$g['person']=$d['name'];}
+ foreach($G as $k=>&$g){$g['id']=substr(md5($k),0,12);$nm=$g['name']==='(blank)'||$R['single']?'':$g['name'];
+  $d=$nm!==''||$g['ids']['code']!==''?saved_find($nm,$g['ids']['code']):null;
+  if($d&&$d['how']!=='similar name'){$g['email']=$d['email'];$g['src']='Saved ('.$d['how'].')';$g['person']=$d['name'];}
   elseif($g['email']){$g['person']=$g['ids']['person'];}
-  elseif($useDir){$ids=$g['ids'];$ids['name']=$g['name']==='(blank)'?'':$g['name'];if($ids['person']===''&&($T['who']==='Employee'||$gPerson))$ids['person']=$ids['name'];
-   $x=resolve_contact($ids);if($x){$g['email']=$x['email'];$g['person']=$x['person'];$g['src']=$x['src'];}else $g['person']=$g['ids']['person'];}
+  elseif($d){$g['email']=$d['email'];$g['src']='Saved ('.$d['how'].')';$g['person']=$d['name'];}
+  elseif(!$R['single']){$ids=$g['ids'];$ids['name']=$nm;if($ids['person']===''&&($T['who']==='Employee'||$gPerson))$ids['person']=$nm;
+   $x=resolve_contact($ids,!$useDir);if($x){$g['email']=$x['email'];$g['person']=$x['person'];$g['src']=$x['src'];}else $g['person']=$g['ids']['person'];}
  }unset($g);
  if($sum){$R['cols']=[$T['who'],'Total','Delivered','Undelivered','Delivery %'];
   foreach($G as $k=>&$g)$g['rows']=[[$g['name'],$g['n'],$g['deliv'],$g['undel'],$g['n']?round($g['deliv']*100/$g['n'],1).'%':'0%']];unset($g);
