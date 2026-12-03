@@ -6,7 +6,7 @@ function filter_text($T,$C,$H){
  if(in_array('amount',$f)&&$C['minamt']!=='')$p[]='Amount of at least '.$C['minamt'];
  if(in_array('date',$f)&&($C['dfrom']!==''||$C['dto']!==''))$p[]=($C['dfrom']!==''&&$C['dto']!=='')?'Date '.$C['dfrom'].' to '.$C['dto']:($C['dfrom']!==''?'Date from '.$C['dfrom']:'Date up to '.$C['dto']);
  if(in_array('dob',$f)&&$C['dobp']!=='all')$p[]='Birthdays '.['today'=>'today','week'=>'in the next 7 days','month'=>'this month','nextmonth'=>'next month'][$C['dobp']];
- if($C['fc']!==''&&$C['fv']!=='')$p[]=($H[$C['fc']]??'').' contains "'.$C['fv'].'"';
+ foreach($C['fl'] as $l)$p[]=($H[$l['c']]??'').' '.(cond_ops()[$l['o']]??'').(in_array($l['o'],['empty','notempty'],true)?'':' "'.$l['v'].'"');
  return $p?implode('; ',$p):'All rows';
 }
 function auto_subject($type,$C){

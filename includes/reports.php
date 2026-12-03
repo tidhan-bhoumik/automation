@@ -16,6 +16,21 @@ function dob_match($d,$p){if($d==='')return false;$t=strtotime($d);$md=date('m-d
  if($p==='month')return date('m',$t)===date('m');
  if($p==='nextmonth')return date('m',$t)===date('m',strtotime('first day of next month'));
  return true;}
+function cond_ops(){return ['has'=>'contains','eq'=>'is','ne'=>'is not','nhas'=>'does not contain','in'=>'is one of (comma separated)','gte'=>'is at least / on or after','lte'=>'is at most / on or before','empty'=>'is empty','notempty'=>'is not empty'];}
+function cond_num($s){$s=str_replace(',','',trim((string)$s));return is_numeric($s)?(float)$s:null;}
+function cond_match($cell,$op,$val){
+ $cell=trim((string)$cell);$val=trim((string)$val);
+ if($op==='empty')return $cell==='';if($op==='notempty')return $cell!=='';
+ if($op==='has')return stripos($cell,$val)!==false;
+ if($op==='nhas')return stripos($cell,$val)===false;
+ if($op==='eq'||$op==='ne'){$cn=cond_num($cell);$vn=cond_num($val);$m=strcasecmp($cell,$val)===0||($cn!==null&&$vn!==null&&$cn==$vn);return $op==='eq'?$m:!$m;}
+ if($op==='in'){foreach(preg_split('/\s*,\s*/',$val,-1,PREG_SPLIT_NO_EMPTY) as $v)if(strcasecmp($cell,$v)===0)return true;return false;}
+ $cn=cond_num($cell);$vn=cond_num($val);
+ if($cn!==null&&$vn!==null)return $op==='gte'?$cn>=$vn:$cn<=$vn;
+ $cd=norm_date($cell);$vd=norm_date($val);
+ if($cd!==''&&$vd!=='')return $op==='gte'?$cd>=$vd:$cd<=$vd;
+ return false;
+}
 function build_report($rows,$H,$C,$t){
  $T=doc_type($t);$f=$T['f'];$sum=!empty($T['summary']);
  $R=['label'=>$T['name'],'cols'=>[],'groups'=>[],'err'=>'','single'=>$C['g']==='','amt'=>false];
@@ -25,6 +40,13 @@ function build_report($rows,$H,$C,$t){
  $amt=(in_array('amount',$f)&&$a_!=='')?array_search($a_,$show,true):false;$R['amt']=$amt;
  $G=[];
  foreach($rows as $r){
+  // filters that decide which rows count at all
+  $pre=true;
+  if(in_array('amount',$f)&&$a_!==''&&$C['minamt']!=='')$pre=num($r[$a_]??'')>=(float)$C['minamt'];
+  if($pre&&in_array('date',$f)&&$C['d']!==''&&($C['dfrom']!==''||$C['dto']!=='')){$d=norm_date($r[$C['d']]??'');$pre=$d!==''&&($C['dfrom']===''||$d>=$C['dfrom'])&&($C['dto']===''||$d<=$C['dto']);}
+  if($pre&&in_array('dob',$f)&&$C['b']!==''&&$C['dobp']!=='all')$pre=dob_match(norm_date($r[$C['b']]??''),$C['dobp']);
+  if($pre)foreach($C['fl'] as $fl)if(!cond_match($r[$fl['c']]??'',$fl['o'],$fl['v'])){$pre=false;break;}
+  if(!$pre)continue;
   $nm=$g_!==''?trim($r[$g_]??''):'All rows';$k=strtolower($nm);
   if(!isset($G[$k]))$G[$k]=['name'=>$nm!==''?$nm:'(blank)','rows'=>[],'email'=>'','person'=>'','src'=>'','total'=>0,'deliv'=>0,'undel'=>0,'n'=>0,'id'=>'','ids'=>['name'=>'','code'=>'','person'=>'']];
   $g=&$G[$k];$g['n']++;
@@ -35,10 +57,6 @@ function build_report($rows,$H,$C,$t){
   $keep=true;
   if(in_array('status',$f)&&$s_!==''&&$C['show']!=='all'){$ns=norm_status($r[$s_]??'');$sv=$C['show'];
    $keep=$sv==='undelivered'?$ns==='undelivered':($sv==='delivered'?$ns==='delivered':strtolower(trim($r[$s_]??''))===substr($sv,7));}
-  if($keep&&in_array('amount',$f)&&$a_!==''&&$C['minamt']!=='')$keep=num($r[$a_]??'')>=(float)$C['minamt'];
-  if($keep&&in_array('date',$f)&&$C['d']!==''&&($C['dfrom']!==''||$C['dto']!=='')){$d=norm_date($r[$C['d']]??'');$keep=$d!==''&&($C['dfrom']===''||$d>=$C['dfrom'])&&($C['dto']===''||$d<=$C['dto']);}
-  if($keep&&in_array('dob',$f)&&$C['b']!==''&&$C['dobp']!=='all')$keep=dob_match(norm_date($r[$C['b']]??''),$C['dobp']);
-  if($keep&&$C['fc']!==''&&$C['fv']!=='')$keep=stripos($r[$C['fc']]??'',$C['fv'])!==false;
   if($keep){$g['rows'][]=array_map(fn($i)=>$r[$i]??'',$show);if($amt!==false)$g['total']+=num($r[$a_]??'');}
   unset($g);
  }

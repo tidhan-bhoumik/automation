@@ -66,3 +66,7 @@ td input.em{min-width:230px}input.miss{border-color:var(--bad);background:#fff7f
 
 .hid{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .mailpv{border:1px solid var(--bd);border-radius:8px;padding:14px;background:#fff}
+
+.fline{display:grid;grid-template-columns:minmax(150px,1fr) minmax(170px,1fr) minmax(180px,2fr);gap:10px;margin-bottom:8px}
+.between{justify-content:space-between}
+@media(max-width:700px){.fline{grid-template-columns:1fr}}

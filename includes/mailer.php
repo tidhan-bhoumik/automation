@@ -1,7 +1,8 @@
 <?php
 /* ---------- Email over SMTP (works with a no-reply mailbox, Hostinger, Gmail or any SMTP) ---------- */
 function mc($n,$d=''){return defined($n)?constant($n):$d;}
-function on_localhost(){return in_array($_SERVER['SERVER_NAME']??'',['localhost','127.0.0.1','::1'],true);}
+// Local development (browser on localhost, or any Windows PC such as XAMPP, including the cron job) skips the certificate check.
+function on_localhost(){return PHP_OS_FAMILY==='Windows'||in_array($_SERVER['SERVER_NAME']??'',['localhost','127.0.0.1','::1'],true);}
 function smtp_send($to,$subject,$html,$cc=[],$bcc=[]){
  if(!extension_loaded('openssl'))return 'PHP openssl extension is off. In XAMPP open php.ini, remove the ; before extension=openssl, then restart Apache.';
  $secure=strtolower(mc('SMTP_SECURE','ssl'));$from=mc('MAIL_FROM',SMTP_USER)?:SMTP_USER;

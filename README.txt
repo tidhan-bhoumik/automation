@@ -60,3 +60,11 @@ CC / BCC: boxes on the send screen. Defaults can be set with MAIL_DEFAULT_CC / M
 
 GITHUB: config.php holds passwords. Keep it in .gitignore. If it was pushed earlier run:
   git rm --cached config.php   then commit and push, and change the passwords.
+
+FILTERS: on the report screen use the quick filter (status, amount, dates, birthdays) and up to 4 own filter lines
+  (column + condition + value: contains, is, is not, is one of, at least, at most, is empty ...). All lines must match.
+  Changing a filter applies at once. "Clear filters" resets. Column choices are under "Columns".
+
+TESTING CRON: Tasks > Repeat > "Every 5 minutes (testing only)", then press "Run cron now (test)" or schedule cron.php every minute.
+  Windows: schtasks /create /sc minute /mo 1 /tn "TaskAutomate Cron" /tr "C:\xampp\php\php.exe C:\xampp\htdocs\taskautomate\cron.php"
+  Remove the test task (Pause or Delete under "Recurring schedules") when finished.
